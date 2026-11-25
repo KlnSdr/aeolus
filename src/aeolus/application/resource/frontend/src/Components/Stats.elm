@@ -1,8 +1,8 @@
 module Components.Stats exposing (..)
 
-import Css exposing (property, textAlign)
+import Css exposing (fontSize, margin3, minWidth, property, px, rem, textAlign, zero)
 import Html.Styled exposing (Html, div, h2, h3, p, text)
-import Html.Styled.Attributes exposing (css)
+import Html.Styled.Attributes exposing (attribute, css)
 import List exposing (length, map, sum)
 import List.Extra exposing (maximumWith, minimumWith)
 import Readings exposing (Reading)
@@ -32,18 +32,22 @@ readingStats readings =
             (readings |> map (\a -> a.value) |> sum) / (readings |> length |> toFloat)
     in
     div
-        [ css
+        [ -- lets the browser hyphenate the long German headings
+          attribute "lang" "de"
+        , css
             [ textAlign Css.left
+            , minWidth zero
             ]
         ]
         [ h2 [] [ text "Statistiken" ]
         , div
             [ css
                 [ property "display" "grid"
-                , property "grid-template-columns" "repeat(3, 1fr)"
-                , property "grid-template-rows" "repeat(1, 1fr)"
-                , property "grid-column-gap" "5px"
-                , property "grid-row-gap" "5px"
+                -- As many columns as fit (at most three); on narrow screens
+                -- the blocks wrap instead of running off the right edge.
+                , property "grid-template-columns" "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))"
+                , property "column-gap" "20px"
+                , property "row-gap" "5px"
                 ]
             ]
             [ statsBlock "Maximaltemperatur" (Round.round 1 max.value) max.date
@@ -55,10 +59,18 @@ readingStats readings =
 
 statsBlock : String -> String -> String -> Html msg
 statsBlock heading value date =
-    div []
-        [ h3 [] [ text heading ]
-        , p [] [ text value ]
-        , p [] [ text date ]
+    div [ css [ minWidth zero ] ]
+        [ h3
+            [ css
+                [ fontSize (rem 1.1)
+                , margin3 (px 18) zero (px 10)
+                , property "hyphens" "auto"
+                , property "overflow-wrap" "break-word"
+                ]
+            ]
+            [ text heading ]
+        , p [ css [ margin3 zero zero (px 6) ] ] [ text value ]
+        , p [ css [ margin3 zero zero (px 6) ] ] [ text date ]
         ]
 
 

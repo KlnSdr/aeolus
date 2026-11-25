@@ -4,11 +4,9 @@ import Chart as C
 import Chart.Attributes as CA
 import Chart.Events as CE
 import Chart.Item as CI
-import Css exposing (marginTop, maxHeight, maxWidth, pct, px)
-import Css.Global exposing (global, selector)
+import Components.ChartContainer as ChartContainer
 import Html
-import Html.Styled exposing (Html, div, fromUnstyled)
-import Html.Styled.Attributes exposing (class, css)
+import Html.Styled exposing (Html, fromUnstyled)
 
 
 type alias Point =
@@ -42,29 +40,21 @@ view :
     -> Model
     -> Html Msg
 view config model =
-    div
-        [ class "chart-widget"
-        , css [ marginTop (px 50) ]
-        ]
-        [ global
-            [ selector ".chart-widget svg"
-                [ maxWidth (pct 100)
-                , maxHeight (pct 100)
-                , Css.property "display" "block"
-                ]
-            ]
-        , fromUnstyled
+    ChartContainer.view
+        [ fromUnstyled
             (C.chart
                 [ CA.height 450
                 , CA.width 800
+                , CA.margin ChartContainer.chartMargin
                 , CA.padding { top = 10, bottom = 5, left = 10, right = 10 }
                 , CE.onMouseMove OnHover (CE.getNearest CI.dots)
                 , CE.onMouseLeave (OnHover [])
                 ]
                 [ C.grid [ CA.color "#bbb" ]
-                , C.xAxis [ CA.color "black" ]
+                , C.xAxis [ CA.pinned .min, CA.color "black" ]
                 , C.xLabels
-                    [ CA.amount 8
+                    [ CA.pinned .min
+                    , CA.amount 8
                     , CA.format config.xAxisLabel
                     , CA.color "black"
                     ]

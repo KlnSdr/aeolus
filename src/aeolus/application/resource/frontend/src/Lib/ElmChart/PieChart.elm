@@ -119,22 +119,35 @@ arcToPath { id, x1, y1, x2, y2, largeArcFlag, color } =
 
 getArcs : Dataset -> List (Svg.Svg a)
 getArcs dataset =
-    List.indexedMap
-        (\index datum ->
-            let
-                dAttribute =
-                    { dataset = dataset
-                    , datum = datum
-                    , index = index
-                    , total = (getTotalOfDataset dataset)
-                    }
-                        |> getArc
-                        |> arcToPath
-                        |> Svg.Attributes.d
-            in
-                Svg.path ([ Svg.Attributes.fill datum.color, dAttribute ]) []
-        )
-        dataset
+    let
+        total =
+            getTotalOfDataset dataset
+    in
+        List.indexedMap
+            (\index datum ->
+                -- An arc from a point back to itself draws nothing, so a slice
+                -- holding the whole total is drawn as a full circle instead.
+                if datum.value > 0 && datum.value >= total then
+                    Svg.circle
+                        [ Svg.Attributes.fill datum.color
+                        , Svg.Attributes.r (String.fromFloat radius)
+                        ]
+                        []
+                else
+                    let
+                        dAttribute =
+                            { dataset = dataset
+                            , datum = datum
+                            , index = index
+                            , total = total
+                            }
+                                |> getArc
+                                |> arcToPath
+                                |> Svg.Attributes.d
+                    in
+                        Svg.path [ Svg.Attributes.fill datum.color, dAttribute ] []
+            )
+            dataset
 
 
 {-| Draws a pie chart of given diameter of the dataset.

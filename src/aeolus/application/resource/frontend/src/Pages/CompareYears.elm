@@ -2,12 +2,12 @@ module Pages.CompareYears exposing (Model, Msg, differenceByDay, init, monthDay,
 
 import Components.TemperatureProfileChart as Chart
 import Components.YearDifferenceChart exposing (colorFor, temperatureBarChart)
-import Css exposing (auto, center, displayFlex, flexGrow, flexShrink, int, justifyContent, margin, marginLeft, marginTop, maxHeight, maxWidth, minWidth, pct, px, spaceAround, textAlign, width, zero)
-import Css.Global exposing (global, selector)
+import Components.ChartContainer as ChartContainer
+import Css exposing (alignItems, center, displayFlex, flexWrap, justifyContent, marginLeft, marginTop, minWidth, pct, property, px, textAlign, width, wrap, zero)
 import Dates exposing (formatRataDie, getCurrentTime, parseDateToRataDie)
 import Dict exposing (Dict)
 import Html.Styled exposing (Html, div, fromUnstyled, map, option, select, text)
-import Html.Styled.Attributes exposing (class, css, value)
+import Html.Styled.Attributes exposing (css, value)
 import Html.Styled.Events exposing (onInput)
 import Http
 import Lib.ElmChart.PieChart exposing (pie)
@@ -171,14 +171,18 @@ view model =
         , div
             [ css
                 [ displayFlex
-                , justifyContent spaceAround
+                , flexWrap wrap
+                , alignItems center
+                , justifyContent center
+                , property "column-gap" "30px"
                 ]
             ]
+            -- The pie wraps below the bar chart once there is no room beside it.
             [ div
-                [ css [ flexGrow (int 2), flexShrink (int 1), minWidth zero ] ]
+                [ css [ property "flex" "3 1 500px", minWidth zero ] ]
                 [ renderChart model.differences model ]
             , div
-                [ css [ flexGrow (int 1), flexShrink (int 1), minWidth zero ] ]
+                [ css [ property "flex" "1 1 220px", minWidth zero ] ]
                 [ renderPieChart model.differences ]
             ]
         ]
@@ -201,19 +205,8 @@ renderChart readings _ =
 
 renderPieChart : List Reading -> Html Msg
 renderPieChart readings =
-    div
-        [ class "chart-widget"
-        , css [ marginTop (px 50) ]
-        ]
-        [ global
-            [ selector ".chart-widget svg"
-                [ maxWidth (pct 100)
-                , maxHeight (pct 100)
-                , margin auto
-                , Css.property "display" "block"
-                ]
-            ]
-        , fromUnstyled
+    ChartContainer.view
+        [ fromUnstyled
             (pie 300
                 [ { color = colorFor 0, value = filter (\v -> v.value == 0) readings |> length |> toFloat }
                 , { color = colorFor -1, value = filter (\v -> v.value < 0) readings |> length |> toFloat }

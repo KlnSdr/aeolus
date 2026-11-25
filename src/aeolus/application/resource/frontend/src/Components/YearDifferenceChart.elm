@@ -2,10 +2,8 @@ module Components.YearDifferenceChart exposing (temperatureBarChart, colorFor)
 
 import Chart as C
 import Chart.Attributes as CA
-import Css exposing (marginTop, maxHeight, maxWidth, pct, px)
-import Css.Global exposing (global, selector)
-import Html.Styled exposing (Html, div, fromUnstyled)
-import Html.Styled.Attributes exposing (class, css)
+import Components.ChartContainer as ChartContainer
+import Html.Styled exposing (Html, fromUnstyled)
 
 
 colorFor : Float -> String
@@ -22,27 +20,19 @@ colorFor value =
 
 temperatureBarChart : List { x : Float, y : Float } -> (Float -> String) -> Html msg
 temperatureBarChart readings xAxisLabels =
-    div
-        [ class "chart-widget"
-        , css [ marginTop (px 50) ]
-        ]
-        [ global
-            [ selector ".chart-widget svg"
-                [ maxWidth (pct 100)
-                , maxHeight (pct 100)
-                , Css.property "display" "block"
-                ]
-            ]
-        , fromUnstyled
+    ChartContainer.view
+        [ fromUnstyled
             (C.chart
                 [ CA.height 450
                 , CA.width 800
+                , CA.margin ChartContainer.chartMargin
                 , CA.padding { top = 10, bottom = 5, left = 10, right = 10 }
                 ]
                 [ C.grid [ CA.color "#bbb" ]
-                , C.xAxis [ CA.color "black" ]
+                , C.xAxis [ CA.pinned .min, CA.color "black" ]
                 , C.xLabels
-                    [ CA.amount 8
+                    [ CA.pinned .min
+                    , CA.amount 8
                     , CA.format xAxisLabels
                     , CA.color "black"
                     ]

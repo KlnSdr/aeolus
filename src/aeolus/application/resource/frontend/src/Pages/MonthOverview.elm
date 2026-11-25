@@ -4,7 +4,8 @@ import CommonStyles exposing (buttonStyle)
 import Components.Stats exposing (readingStats)
 import Components.TemperatureProfileChart as Chart
 import Constants exposing (intToMonth, monthToInt, months)
-import Css exposing (auto, backgroundColor, center, color, hex, hover, margin, marginTop, pct, property, px, textAlign, width)
+import Css exposing (auto, backgroundColor, center, color, hex, hover, margin, marginTop, minWidth, pct, property, px, textAlign, width, zero)
+import Css.Media exposing (only, screen, withMedia)
 import Dates exposing (elmMonthToInt, formatRataDie, getCurrentTime, parseDateToRataDie)
 import FeatherIcons exposing (download, toHtml)
 import File.Download as Download
@@ -121,20 +122,25 @@ view model =
     [ div
         [ css
             [ property "display" "grid"
-            , property "grid-template-columns" "3fr 1fr"
-            , property "grid-template-rows" "1fr"
-            , property "grid-column-gap" "5px"
-            , property "grid-row-gap" "5px"
+            -- minmax(0, …) lets the chart column shrink below the chart's
+            -- intrinsic width; plain "3fr" let it overflow the whole page.
+            , property "grid-template-columns" "minmax(0, 3fr) minmax(max-content, 1fr)"
+            , property "grid-column-gap" "20px"
+            , property "grid-row-gap" "30px"
             , width (pct 60)
             , margin auto
             , marginTop (px 50)
             , textAlign center
+            , withMedia [ only screen [ Css.Media.maxWidth (px 1400) ] ]
+                [ width (pct 90) ]
+            , withMedia [ only screen [ Css.Media.maxWidth (px 800) ] ]
+                [ property "grid-template-columns" "minmax(0, 1fr)"
+                , width (pct 95)
+                ]
             ]
         ]
         [ div
-            [ css
-                [ Css.property "aspect-ratio" "2 / 1"
-                ]
+            [ css [ minWidth zero ]
             ]
             ([ select [ value (intToMonth (model.month - 1)), onInput (SelectChanged Month) ] (months |> List.map (\m -> option [] [ text m ]))
              , select [ value (model.year |> fromInt), onInput (SelectChanged Year) ]
