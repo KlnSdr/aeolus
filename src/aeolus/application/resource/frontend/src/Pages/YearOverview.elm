@@ -6,6 +6,7 @@ import Components.TemperatureProfileChart as Chart
 import Css exposing (backgroundColor, block, center, color, display, hex, hover, margin, marginTop, maxHeight, minWidth, overflow, pct, property, px, scroll, textAlign, vh, width, zero)
 import Css.Media exposing (only, screen, withMedia)
 import Dates exposing (formatRataDie, getCurrentTime, parseDateToRataDie)
+import Dict exposing (Dict)
 import FeatherIcons exposing (download, toHtml)
 import File.Download as Download
 import Html.Styled exposing (Html, button, div, fromUnstyled, map, option, p, select, table, td, text, th, tr)
@@ -29,6 +30,7 @@ type alias Model =
     , year : Maybe Int
     , maxYear : Maybe Int
     , messages : WebData (List Message)
+    , allReadings : Dict Int (List Reading)
     }
 
 
@@ -40,6 +42,7 @@ init =
       , year = Nothing
       , maxYear = Nothing
       , messages = NotAsked
+      , allReadings = Dict.empty
       }
     , Users.info UserResponded
     )
@@ -53,7 +56,6 @@ type Msg
     = UserResponded (Result Http.Error User)
     | ReadingResponded (Result Http.Error (List Reading))
     | ChartMsg Chart.Msg
-    | LoadReadings Int
     | SelectChanged SelectElement String
     | DownloadReadingsAsCSV
     | CsvData (Result Http.Error String)
@@ -89,10 +91,21 @@ update msg model =
             ( { model | year = Just <| toYear utc timestamp, maxYear = Just <| toYear utc timestamp }, Readings.forYear ReadingResponded (toYear utc timestamp) )
 
         ReadingResponded result ->
-            ( { model | readings = RemoteData.fromResult result }, Cmd.none )
+            case result of
+                Ok readings ->
+                    ( { model
+                        | readings = RemoteData.fromResult result
+                        , allReadings = Dict.insert (model.year |> Maybe.withDefault 2000) readings model.allReadings
+                      }
+                    , Cmd.none
+                    )
 
-        LoadReadings year ->
-            ( model, Readings.forYear ReadingResponded year )
+                Err _ ->
+                    ( { model
+                        | readings = RemoteData.fromResult result
+                      }
+                    , Cmd.none
+                    )
 
         ChartMsg subMsg ->
             ( { model | chart = Chart.update subMsg model.chart }, Cmd.none )
@@ -100,7 +113,19 @@ update msg model =
         SelectChanged selectType value ->
             case selectType of
                 Year ->
-                    ( { model | year = Just <| toInt value 0 }, Readings.forYear ReadingResponded (toInt value 0) )
+                    let
+                        year =
+                            toInt value 0
+
+                        mReadings =
+                            Dict.get year model.allReadings
+                    in
+                    case mReadings of
+                        Just readings ->
+                            ( { model | year = Just year, readings = Success readings }, Cmd.none )
+
+                        Nothing ->
+                            ( { model | year = Just year }, Readings.forYear ReadingResponded (toInt value 0) )
 
         DownloadReadingsAsCSV ->
             case model.year of
