@@ -28,6 +28,7 @@ type alias Model =
     , differences : List Reading
     , chart : Chart.Model
     , messages : WebData (List Message)
+    , allReadings : Dict Int (List Reading)
     }
 
 
@@ -40,6 +41,7 @@ init =
       , chart = Chart.init
       , differences = []
       , messages = NotAsked
+      , allReadings = Dict.empty
       }
     , Users.info UserResponded
     )
@@ -90,24 +92,56 @@ update msg model =
             ( { model | year1 = ( Just <| toYear utc timestamp, NotAsked ), year2 = ( Just <| toYear utc timestamp, NotAsked ), maxYear = Just <| toYear utc timestamp }, Readings.forYear InitialReadingResponse (toYear utc timestamp) )
 
         ReadingResponded1 result ->
-            update CalculateDifferences { model | year1 = ( Tuple.first model.year1, RemoteData.fromResult result ) }
+            case result of
+                Ok readings ->
+                    update CalculateDifferences { model | year1 = ( Tuple.first model.year1, Success readings ), allReadings = Dict.insert (Tuple.first model.year1 |> Maybe.withDefault 0) readings model.allReadings }
+
+                Err _ ->
+                    update CalculateDifferences { model | year1 = ( Tuple.first model.year1, RemoteData.fromResult result ) }
 
         ReadingResponded2 result ->
-            update CalculateDifferences { model | year2 = ( Tuple.first model.year2, RemoteData.fromResult result ) }
+            case result of
+                Ok readings ->
+                    update CalculateDifferences { model | year2 = ( Tuple.first model.year2, Success readings ), allReadings = Dict.insert (Tuple.first model.year2 |> Maybe.withDefault 0) readings model.allReadings }
+
+                Err _ ->
+                    update CalculateDifferences { model | year2 = ( Tuple.first model.year1, RemoteData.fromResult result ) }
 
         InitialReadingResponse result ->
-            update CalculateDifferences { model | year1 = ( Tuple.first model.year1, RemoteData.fromResult result ), year2 = ( Tuple.first model.year2, RemoteData.fromResult result ) }
+            case result of
+                Ok readings ->
+                    update CalculateDifferences { model | year1 = ( Tuple.first model.year1, Success readings ), year2 = ( Tuple.first model.year2, Success readings ), allReadings = Dict.singleton (model.year1 |> Tuple.first |> Maybe.withDefault 0) readings }
+
+                Err _ ->
+                    update CalculateDifferences { model | year1 = ( Tuple.first model.year1, RemoteData.fromResult result ), year2 = ( Tuple.first model.year2, RemoteData.fromResult result ) }
 
         ChartMsg subMsg ->
             ( { model | chart = Chart.update subMsg model.chart }, Cmd.none )
 
         SelectChanged selectType value ->
+            let
+                year =
+                    toInt value 0
+
+                mReadings =
+                    Dict.get year model.allReadings
+            in
             case selectType of
                 Year1 ->
-                    ( { model | year1 = ( Just <| toInt value 0, NotAsked ) }, Readings.forYear ReadingResponded1 (toInt value 0) )
+                    case mReadings of
+                        Just readings ->
+                            update CalculateDifferences { model | year1 = ( Just year, Success readings ) }
+
+                        Nothing ->
+                            ( { model | year1 = ( Just year, Loading ) }, Readings.forYear ReadingResponded1 year )
 
                 Year2 ->
-                    ( { model | year2 = ( Just <| toInt value 0, NotAsked ) }, Readings.forYear ReadingResponded2 (toInt value 0) )
+                    case mReadings of
+                        Just readings ->
+                            update CalculateDifferences { model | year2 = ( Just year, Success readings ) }
+
+                        Nothing ->
+                            ( { model | year2 = ( Just year, Loading ) }, Readings.forYear ReadingResponded2 year )
 
         CalculateDifferences ->
             ( { model | differences = differenceByDay (model.year1 |> Tuple.second |> getList) (model.year2 |> Tuple.second |> getList) }, Cmd.none )
