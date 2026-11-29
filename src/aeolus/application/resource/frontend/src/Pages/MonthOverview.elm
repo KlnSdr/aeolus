@@ -27,8 +27,9 @@ type alias Model =
     { user : WebData User
     , readings : WebData (List Reading)
     , chart : Chart.Model
-    , year : Int
-    , month : Int
+    , year : Maybe Int
+    , maxYear : Maybe Int
+    , month : Maybe Int
     , messages : WebData (List Message)
     }
 
@@ -38,8 +39,9 @@ init =
     ( { user = Loading
       , readings = NotAsked
       , chart = Chart.init
-      , year = 2026
-      , month = 1
+      , year = Nothing
+      , maxYear = Nothing
+      , month = Nothing
       , messages = NotAsked
       }
     , Users.info UserResponded
@@ -88,7 +90,7 @@ update msg model =
                     ( { model | messages = Failure err }, getCurrentTime CurrentDate )
 
         CurrentDate timestamp ->
-            ( { model | year = toYear utc timestamp, month = timestamp |> toMonth utc |> elmMonthToInt }, Readings.forMonth ReadingResponded (toYear utc timestamp) (timestamp |> toMonth utc |> elmMonthToInt) )
+            ( { model | year = toYear utc timestamp |> Just, month = timestamp |> toMonth utc |> elmMonthToInt |> Just, maxYear = toYear utc timestamp |> Just }, Readings.forMonth ReadingResponded (toYear utc timestamp) (timestamp |> toMonth utc |> elmMonthToInt) )
 
         ReadingResponded result ->
             ( { model | readings = RemoteData.fromResult result }, Cmd.none )
@@ -102,13 +104,18 @@ update msg model =
         SelectChanged selectType value ->
             case selectType of
                 Year ->
-                    ( { model | year = toInt value 0 }, Readings.forMonth ReadingResponded (toInt value 0) model.month )
+                    ( { model | year = toInt value 0 |> Just }, Readings.forMonth ReadingResponded (toInt value 0) (Maybe.withDefault 1 model.month) )
 
                 Month ->
-                    ( { model | month = monthToInt value }, Readings.forMonth ReadingResponded model.year (monthToInt value) )
+                    ( { model | month = monthToInt value |> Just }, Readings.forMonth ReadingResponded (Maybe.withDefault 2000 model.year) (monthToInt value) )
 
         DownloadReadingsAsCSV ->
-            ( model, Readings.downloadCsvForMonth CsvData model.year model.month )
+            case ( model.year, model.month ) of
+                ( Just year, Just month ) ->
+                    ( model, Readings.downloadCsvForMonth CsvData year month )
+
+                _ ->
+                    ( model, Cmd.none )
 
         CsvData (Ok csv) ->
             ( model, Download.string "readings.csv" "text/csv" csv )
@@ -122,6 +129,7 @@ view model =
     [ div
         [ css
             [ property "display" "grid"
+
             -- minmax(0, …) lets the chart column shrink below the chart's
             -- intrinsic width; plain "3fr" let it overflow the whole page.
             , property "grid-template-columns" "minmax(0, 3fr) minmax(max-content, 1fr)"
@@ -142,9 +150,9 @@ view model =
         [ div
             [ css [ minWidth zero ]
             ]
-            ([ select [ value (intToMonth (model.month - 1)), onInput (SelectChanged Month) ] (months |> List.map (\m -> option [] [ text m ]))
-             , select [ value (model.year |> fromInt), onInput (SelectChanged Year) ]
-                (List.range 2000 2026 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
+            ([ select [ value (intToMonth ((model.month |> Maybe.withDefault 1) - 1)), onInput (SelectChanged Month) ] (months |> List.map (\m -> option [] [ text m ]))
+             , select [ value (model.year |> Maybe.withDefault 2000 |> fromInt), onInput (SelectChanged Year) ]
+                (model.maxYear |> Maybe.withDefault 2000 |> List.range 2000 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
              , button [ css buttonStyle, onClick DownloadReadingsAsCSV ] [ download |> FeatherIcons.withSize 12 |> toHtml [] |> fromUnstyled, text " herunterladen" ]
              ]
                 ++ (case model.readings of

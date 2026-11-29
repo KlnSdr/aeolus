@@ -26,7 +26,8 @@ type alias Model =
     { user : WebData User
     , readings : WebData (List Reading)
     , chart : Chart.Model
-    , year : Int
+    , year : Maybe Int
+    , maxYear : Maybe Int
     , messages : WebData (List Message)
     }
 
@@ -36,7 +37,8 @@ init =
     ( { user = Loading
       , readings = NotAsked
       , chart = Chart.init
-      , year = 2026
+      , year = Nothing
+      , maxYear = Nothing
       , messages = NotAsked
       }
     , Users.info UserResponded
@@ -84,7 +86,7 @@ update msg model =
                     ( { model | messages = Failure err }, getCurrentTime CurrentDate )
 
         CurrentDate timestamp ->
-            ( { model | year = toYear utc timestamp }, Readings.forYear ReadingResponded (toYear utc timestamp) )
+            ( { model | year = Just <| toYear utc timestamp, maxYear = Just <| toYear utc timestamp }, Readings.forYear ReadingResponded (toYear utc timestamp) )
 
         ReadingResponded result ->
             ( { model | readings = RemoteData.fromResult result }, Cmd.none )
@@ -98,10 +100,15 @@ update msg model =
         SelectChanged selectType value ->
             case selectType of
                 Year ->
-                    ( { model | year = toInt value 0 }, Readings.forYear ReadingResponded (toInt value 0) )
+                    ( { model | year = Just <| toInt value 0 }, Readings.forYear ReadingResponded (toInt value 0) )
 
         DownloadReadingsAsCSV ->
-            ( model, Readings.downloadCsvForYear CsvData model.year )
+            case model.year of
+                Just year ->
+                    ( model, Readings.downloadCsvForYear CsvData year )
+
+                Nothing ->
+                    ( model, Cmd.none )
 
         CsvData (Ok csv) ->
             ( model, Download.string "readings.csv" "text/csv" csv )
@@ -115,6 +122,7 @@ view model =
     [ div
         [ css
             [ property "display" "grid"
+
             -- minmax(0, …) lets the chart column shrink below the chart's
             -- intrinsic width; plain "3fr" let it overflow the whole page.
             , property "grid-template-columns" "minmax(0, 3fr) minmax(max-content, 1fr)"
@@ -135,8 +143,8 @@ view model =
         [ div
             [ css [ minWidth zero ]
             ]
-            ([ select [ value (model.year |> fromInt), onInput (SelectChanged Year) ]
-                (List.range 2000 2026 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
+            ([ select [ value (model.year |> Maybe.withDefault 2000 |> fromInt), onInput (SelectChanged Year) ]
+                (model.maxYear |> Maybe.withDefault 2000 |> List.range 2000 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
              , button [ css buttonStyle, onClick DownloadReadingsAsCSV ] [ download |> FeatherIcons.withSize 12 |> toHtml [] |> fromUnstyled, text " herunterladen" ]
              ]
                 ++ (case model.readings of

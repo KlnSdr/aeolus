@@ -1,8 +1,8 @@
 module Pages.CompareYears exposing (Model, Msg, differenceByDay, init, monthDay, update, view)
 
+import Components.ChartContainer as ChartContainer
 import Components.TemperatureProfileChart as Chart
 import Components.YearDifferenceChart exposing (colorFor, temperatureBarChart)
-import Components.ChartContainer as ChartContainer
 import Css exposing (alignItems, center, displayFlex, flexWrap, justifyContent, marginLeft, marginTop, minWidth, pct, property, px, textAlign, width, wrap, zero)
 import Dates exposing (formatRataDie, getCurrentTime, parseDateToRataDie)
 import Dict exposing (Dict)
@@ -22,8 +22,9 @@ import Users exposing (User)
 
 type alias Model =
     { user : WebData User
-    , year1 : ( Int, WebData (List Reading) )
-    , year2 : ( Int, WebData (List Reading) )
+    , year1 : ( Maybe Int, WebData (List Reading) )
+    , year2 : ( Maybe Int, WebData (List Reading) )
+    , maxYear : Maybe Int
     , differences : List Reading
     , chart : Chart.Model
     , messages : WebData (List Message)
@@ -33,8 +34,9 @@ type alias Model =
 init : ( Model, Cmd Msg )
 init =
     ( { user = Loading
-      , year1 = ( 2026, NotAsked )
-      , year2 = ( 2026, NotAsked )
+      , year1 = ( Nothing, NotAsked )
+      , year2 = ( Nothing, NotAsked )
+      , maxYear = Nothing
       , chart = Chart.init
       , differences = []
       , messages = NotAsked
@@ -85,7 +87,7 @@ update msg model =
                     ( { model | messages = Failure err }, getCurrentTime CurrentDate )
 
         CurrentDate timestamp ->
-            ( { model | year1 = ( toYear utc timestamp, NotAsked ), year2 = ( toYear utc timestamp, NotAsked ) }, Readings.forYear InitialReadingResponse (toYear utc timestamp) )
+            ( { model | year1 = ( Just <| toYear utc timestamp, NotAsked ), year2 = ( Just <| toYear utc timestamp, NotAsked ), maxYear = Just <| toYear utc timestamp }, Readings.forYear InitialReadingResponse (toYear utc timestamp) )
 
         ReadingResponded1 result ->
             update CalculateDifferences { model | year1 = ( Tuple.first model.year1, RemoteData.fromResult result ) }
@@ -102,10 +104,10 @@ update msg model =
         SelectChanged selectType value ->
             case selectType of
                 Year1 ->
-                    ( { model | year1 = ( toInt value 0, NotAsked ) }, Readings.forYear ReadingResponded1 (toInt value 0) )
+                    ( { model | year1 = ( Just <| toInt value 0, NotAsked ) }, Readings.forYear ReadingResponded1 (toInt value 0) )
 
                 Year2 ->
-                    ( { model | year2 = ( toInt value 0, NotAsked ) }, Readings.forYear ReadingResponded2 (toInt value 0) )
+                    ( { model | year2 = ( Just <| toInt value 0, NotAsked ) }, Readings.forYear ReadingResponded2 (toInt value 0) )
 
         CalculateDifferences ->
             ( { model | differences = differenceByDay (model.year1 |> Tuple.second |> getList) (model.year2 |> Tuple.second |> getList) }, Cmd.none )
@@ -163,11 +165,11 @@ view model =
             , textAlign center
             ]
         ]
-        [ select [ value (model.year1 |> Tuple.first |> fromInt), onInput (SelectChanged Year1) ]
-            (List.range 2000 2026 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
+        [ select [ value (model.year1 |> Tuple.first |> Maybe.withDefault 2000 |> fromInt), onInput (SelectChanged Year1) ]
+            (model.maxYear |> Maybe.withDefault 2000 |> List.range 2000 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
         , text " vergleichen mit "
-        , select [ value (model.year2 |> Tuple.first |> fromInt), onInput (SelectChanged Year2) ]
-            (List.range 2000 2026 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
+        , select [ value (model.year2 |> Tuple.first |> Maybe.withDefault 2000 |> fromInt), onInput (SelectChanged Year2) ]
+            (model.maxYear |> Maybe.withDefault 2000 |> List.range 2000 |> reverse |> List.map (\e -> option [] [ text (fromInt e) ]))
         , div
             [ css
                 [ displayFlex
