@@ -7,6 +7,7 @@ import Constants exposing (intToMonth, monthToInt, months)
 import Css exposing (auto, backgroundColor, center, color, hex, hover, margin, marginTop, minWidth, pct, property, px, textAlign, width, zero)
 import Css.Media exposing (only, screen, withMedia)
 import Dates exposing (elmMonthToInt, formatRataDie, getCurrentTime, parseDateToRataDie)
+import Dict exposing (Dict)
 import FeatherIcons exposing (download, toHtml)
 import File.Download as Download
 import Html.Styled exposing (Html, button, div, fromUnstyled, option, p, select, table, td, text, th, tr)
@@ -31,6 +32,7 @@ type alias Model =
     , maxYear : Maybe Int
     , month : Maybe Int
     , messages : WebData (List Message)
+    , allReadings : Dict ( Int, Int ) (List Reading)
     }
 
 
@@ -43,6 +45,7 @@ init =
       , maxYear = Nothing
       , month = Nothing
       , messages = NotAsked
+      , allReadings = Dict.empty
       }
     , Users.info UserResponded
     )
@@ -57,12 +60,12 @@ type Msg
     = UserResponded (Result Http.Error User)
     | ReadingResponded (Result Http.Error (List Reading))
     | ChartMsg Chart.Msg
-    | LoadReadings Int Int
     | SelectChanged SelectElement String
     | DownloadReadingsAsCSV
     | CsvData (Result Http.Error String)
     | MessagesResponse (Result Http.Error (List Message))
     | CurrentDate Time.Posix
+    | LoadReadings Int Int
 
 
 toInt : String -> Int -> Int
@@ -93,10 +96,19 @@ update msg model =
             ( { model | year = toYear utc timestamp |> Just, month = timestamp |> toMonth utc |> elmMonthToInt |> Just, maxYear = toYear utc timestamp |> Just }, Readings.forMonth ReadingResponded (toYear utc timestamp) (timestamp |> toMonth utc |> elmMonthToInt) )
 
         ReadingResponded result ->
-            ( { model | readings = RemoteData.fromResult result }, Cmd.none )
+            case result of
+                Ok readings ->
+                    let
+                        year =
+                            Maybe.withDefault 2000 model.year
 
-        LoadReadings year month ->
-            ( model, Readings.forMonth ReadingResponded year month )
+                        month =
+                            Maybe.withDefault 2000 model.month
+                    in
+                    ( { model | readings = RemoteData.fromResult result, allReadings = Dict.insert ( year, month ) readings model.allReadings }, Cmd.none )
+
+                Err _ ->
+                    ( { model | readings = RemoteData.fromResult result }, Cmd.none )
 
         ChartMsg subMsg ->
             ( { model | chart = Chart.update subMsg model.chart }, Cmd.none )
@@ -104,10 +116,22 @@ update msg model =
         SelectChanged selectType value ->
             case selectType of
                 Year ->
-                    ( { model | year = toInt value 0 |> Just }, Readings.forMonth ReadingResponded (toInt value 0) (Maybe.withDefault 1 model.month) )
+                    update (LoadReadings (toInt value 0) (Maybe.withDefault 1 model.month)) { model | year = toInt value 0 |> Just }
 
                 Month ->
-                    ( { model | month = monthToInt value |> Just }, Readings.forMonth ReadingResponded (Maybe.withDefault 2000 model.year) (monthToInt value) )
+                    update (LoadReadings (Maybe.withDefault 2000 model.year) (monthToInt value)) { model | month = monthToInt value |> Just }
+
+        LoadReadings year month ->
+            let
+                mReadings =
+                    Dict.get ( year, month ) model.allReadings
+            in
+            case mReadings of
+                Just readings ->
+                    ( { model | readings = Success readings }, Cmd.none )
+
+                Nothing ->
+                    ( model, Readings.forMonth ReadingResponded year month )
 
         DownloadReadingsAsCSV ->
             case ( model.year, model.month ) of
