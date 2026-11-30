@@ -36,8 +36,8 @@ seriesColors : List String
 seriesColors =
     [ "#00008b"
     , "#f47230"
-    , "#f2a600"
     , "#00b894"
+    , "#f2a600"
     , "#ee7fac"
     , "#008a17"
     , "#6a4ce2"
@@ -96,7 +96,14 @@ view config model =
                                 (\index points ->
                                     C.series .x
                                         [ C.interpolated .y
-                                            [ CA.monotone, CA.color (colorAt index) ]
+                                            ((if List.length points <= 1000 then
+                                                [ CA.monotone ]
+
+                                              else
+                                                []
+                                             )
+                                                ++ [ CA.color (colorAt index) ]
+                                            )
                                             (if config.showPoints then
                                                 [ CA.circle ]
 

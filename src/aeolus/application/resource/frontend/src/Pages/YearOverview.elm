@@ -13,6 +13,7 @@ import File.Download as Download
 import Html.Styled exposing (Html, button, div, fromUnstyled, map, option, p, select, table, td, text, th, tr)
 import Html.Styled.Attributes exposing (css, value)
 import Html.Styled.Events exposing (onClick, onInput)
+import Html.Styled.Lazy exposing (lazy, lazy3)
 import Http
 import List exposing (reverse)
 import Messages exposing (Message, getAllMessages)
@@ -166,11 +167,15 @@ update msg model =
         AllReadingsResponse response ->
             case response of
                 Ok readings ->
+                    let
+                        points =
+                            readingsToPoints readings
+                    in
                     ( { model
                         | allReadingsList = RemoteData.fromResult response
-                        , movingAveragePointsYear = centeredMovingAverage 182 readings
-                        , movingAveragePointsMonth = centeredMovingAverage 15 readings
-                        , computedDataPoints = readingsToPoints readings
+                        , movingAveragePointsYear = centeredMovingAverage 182 points
+                        , movingAveragePointsMonth = centeredMovingAverage 15 points
+                        , computedDataPoints = points
                       }
                     , Cmd.none
                     )
@@ -238,12 +243,12 @@ viewSingleYear model =
                             [ p [] [ text "Couldn't load readings." ] ]
 
                         Success readings ->
-                            [ renderChart readings model, readingStats readings ]
+                            [ renderChart readings model, lazy readingStats readings ]
                    )
             )
         , case model.readings of
             Success readings ->
-                valuesTable readings
+                lazy valuesTable readings
 
             _ ->
                 valuesTable []
@@ -286,7 +291,12 @@ viewAllYears model =
                             [ p [] [ text "Couldn't load readings." ] ]
 
                         Success readings ->
-                            [ renderChartWithoutToolTip model, readingStats readings ]
+                            [ lazy3 renderChartWithoutToolTip
+                                model.computedDataPoints
+                                model.movingAveragePointsYear
+                                model.movingAveragePointsMonth
+                            , lazy readingStats readings
+                            ]
                    )
             )
         ]
@@ -337,16 +347,16 @@ renderChart readings model =
         )
 
 
-renderChartWithoutToolTip : Model -> Html Msg
-renderChartWithoutToolTip model =
+renderChartWithoutToolTip : List Chart.Point -> List Chart.Point -> List Chart.Point -> Html Msg
+renderChartWithoutToolTip rawPoints yearAverage monthAverage =
     map ChartMsg
         (Chart.view
-            { points = [ model.computedDataPoints, model.movingAveragePointsYear, model.movingAveragePointsMonth ]
+            { points = [ rawPoints, yearAverage, monthAverage ]
             , xAxisLabel = \x -> formatRataDieWithYear (round x)
             , tooltipLines = Nothing
             , showPoints = False
             }
-            model.chart
+            Chart.init
         )
 
 
@@ -360,14 +370,11 @@ readingsToPoints readings =
             )
 
 
-centeredMovingAverage : Int -> List Reading -> List Chart.Point
-centeredMovingAverage halfWidth readings =
+centeredMovingAverage : Int -> List Chart.Point -> List Chart.Point
+centeredMovingAverage halfWidth points =
     let
         window =
             2 * halfWidth + 1
-
-        points =
-            readingsToPoints readings
 
         -- prefix[k] = sum of the first k y-values
         prefix =
