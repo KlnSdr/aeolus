@@ -1,4 +1,4 @@
-module Dates exposing (elmMonthToInt, formatEpochMillis, formatRataDie, fromRataDie, getCurrentTime, parseDateToRataDie, toRataDie)
+module Dates exposing (elmMonthToInt, formatEpochMillis, formatRataDie, formatRataDieWithYear, fromRataDie, getCurrentTime, parseDateToRataDie, toRataDie)
 
 import String exposing (fromInt)
 import Task
@@ -73,6 +73,18 @@ formatRataDie n =
             String.padLeft 2 '0' (fromInt x)
     in
     pad day ++ "." ++ pad month
+
+
+formatRataDieWithYear : Int -> String
+formatRataDieWithYear n =
+    let
+        { day, month, year } =
+            fromRataDie n
+
+        pad x =
+            String.padLeft 2 '0' (fromInt x)
+    in
+    pad day ++ "." ++ pad month ++ "." ++ pad year
 
 
 formatEpochMillis : String -> String

@@ -74,6 +74,10 @@ public class ReadingService {
         return reading;
     }
 
+    public Reading[] find(UUID owner) {
+        return find(owner, "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]");
+    }
+
     private Reading[] find(UUID owner, String pattern) {
         final NewJson[] readingsJson = connector.readPattern(bucketName, owner + "_" + pattern, NewJson.class);
 

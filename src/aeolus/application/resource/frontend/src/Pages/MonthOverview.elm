@@ -242,13 +242,15 @@ renderChart readings model =
     in
     Html.Styled.map ChartMsg
         (Chart.view
-            { points = points
+            { points = [ points ]
             , xAxisLabel = \x -> formatRataDie (round x)
             , tooltipLines =
-                \x y ->
-                    [ formatRataDie (round x) ++ ": "
-                    , Round.round 1 y ++ " °C"
-                    ]
+                Just <|
+                    \x y ->
+                        [ formatRataDie (round x) ++ ": "
+                        , Round.round 1 y ++ " °C"
+                        ]
+            , showPoints = True
             }
             model.chart
         )

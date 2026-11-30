@@ -82,6 +82,18 @@ public class ReadingResource {
     }
 
     @AuthorizedOnly
+    @Get(BASE_PATH + "/all")
+    @ApiDoc(description = "Returns all readings for the current user.", summary = "Get all readings for the current user.", baseUrl = BASE_PATH)
+    @ApiResponse(code = 200, message = "All readings for the current user.")
+    @ApiResponse(code = 401, message = "Unauthorized access.")
+    @ApiResponse(code = 500, message = "Internal server error.")
+    public void getAllReadings(HttpContext context) {
+        final UUID userId = getUserId(context);
+        final Reading[] readings = readingService.find(userId);
+        sendReadings(readings, context);
+    }
+
+    @AuthorizedOnly
     @Get(BASE_PATH + "/{year}")
     @ApiDoc(description = "Returns all readings for the given year.", summary = "Get all readings for the given year.", baseUrl = BASE_PATH)
     @ApiResponse(code = 200, message = "All readings for the given year.")

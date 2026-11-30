@@ -1,4 +1,4 @@
-module Components.TemperatureProfileChart exposing (Model, Msg, init, update, view)
+module Components.TemperatureProfileChart exposing (Model, Msg, Point, init, update, view)
 
 import Chart as C
 import Chart.Attributes as CA
@@ -32,10 +32,32 @@ update (OnHover hovering) model =
     { model | hovering = hovering }
 
 
+seriesColors : List String
+seriesColors =
+    [ "#00008b"
+    , "#f47230"
+    , "#f2a600"
+    , "#00b894"
+    , "#ee7fac"
+    , "#008a17"
+    , "#6a4ce2"
+    , "#ec4647"
+    ]
+
+
+colorAt : Int -> String
+colorAt i =
+    seriesColors
+        |> List.drop i
+        |> List.head
+        |> Maybe.withDefault "#9e9e9e"
+
+
 view :
-    { points : List Point
+    { points : List (List Point)
     , xAxisLabel : Float -> String
-    , tooltipLines : Float -> Float -> List String
+    , tooltipLines : Maybe (Float -> Float -> List String)
+    , showPoints : Bool
     }
     -> Model
     -> Html Msg
@@ -43,36 +65,64 @@ view config model =
     ChartContainer.view
         [ fromUnstyled
             (C.chart
-                [ CA.height 450
-                , CA.width 800
-                , CA.margin ChartContainer.chartMargin
-                , CA.padding { top = 10, bottom = 5, left = 10, right = 10 }
-                , CE.onMouseMove OnHover (CE.getNearest CI.dots)
-                , CE.onMouseLeave (OnHover [])
-                ]
-                [ C.grid [ CA.color "#bbb" ]
-                , C.xAxis [ CA.pinned .min, CA.color "black" ]
-                , C.xLabels
+                ([ CA.height 450
+                 , CA.width 800
+                 , CA.margin ChartContainer.chartMargin
+                 , CA.padding { top = 10, bottom = 5, left = 10, right = 10 }
+                 ]
+                    ++ (case config.tooltipLines of
+                            Just _ ->
+                                [ CE.onMouseMove OnHover (CE.getNearest CI.dots)
+                                , CE.onMouseLeave (OnHover [])
+                                ]
+
+                            Nothing ->
+                                []
+                       )
+                )
+                ([ C.grid [ CA.color "#bbb" ]
+                 , C.xAxis [ CA.pinned .min, CA.color "black" ]
+                 , C.xLabels
                     [ CA.pinned .min
                     , CA.amount 8
                     , CA.format config.xAxisLabel
                     , CA.color "black"
                     ]
-                , C.yAxis [ CA.color "black" ]
-                , C.yLabels [ CA.withGrid, CA.color "black" ]
-                , C.series .x
-                    [ C.interpolated .y [ CA.monotone, CA.color "#00008b" ] [ CA.circle ]
-                    ]
-                    config.points
-                , C.each model.hovering <|
-                    \_ item ->
-                        [ C.tooltip item
-                            []
-                            []
-                            (config.tooltipLines (CI.getX item) (CI.getY item)
-                                |> List.map Html.text
-                            )
-                        ]
-                ]
+                 , C.yAxis [ CA.color "black" ]
+                 , C.yLabels [ CA.withGrid, CA.color "black" ]
+                 ]
+                    ++ (config.points
+                            |> List.indexedMap
+                                (\index points ->
+                                    C.series .x
+                                        [ C.interpolated .y
+                                            [ CA.monotone, CA.color (colorAt index) ]
+                                            (if config.showPoints then
+                                                [ CA.circle ]
+
+                                             else
+                                                []
+                                            )
+                                        ]
+                                        points
+                                )
+                       )
+                    ++ (case config.tooltipLines of
+                            Just tooltipLines ->
+                                [ C.each model.hovering <|
+                                    \_ item ->
+                                        [ C.tooltip item
+                                            []
+                                            []
+                                            (tooltipLines (CI.getX item) (CI.getY item)
+                                                |> List.map Html.text
+                                            )
+                                        ]
+                                ]
+
+                            Nothing ->
+                                []
+                       )
+                )
             )
         ]

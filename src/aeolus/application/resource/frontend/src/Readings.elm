@@ -1,4 +1,4 @@
-module Readings exposing (Reading, decoder, downloadCsvForMonth, downloadCsvForYear, forMonth, forYear, last, uploadValue)
+module Readings exposing (Reading, all, decoder, downloadCsvForMonth, downloadCsvForYear, forMonth, forYear, last, uploadValue)
 
 import Constants exposing (api_url)
 import Http exposing (header, jsonBody, request)
@@ -46,6 +46,19 @@ last toMsg =
         , url = api_url ++ "/rest/readings/last"
         , headers = []
         , expect = Http.expectJson toMsg decoder
+        , body = jsonBody (Encode.object [])
+        , timeout = Nothing
+        , tracker = Nothing
+        }
+
+
+all : (Result Http.Error (List Reading) -> msg) -> Cmd msg
+all toMsg =
+    request
+        { method = "GET"
+        , url = api_url ++ "/rest/readings/all"
+        , headers = []
+        , expect = Http.expectJson toMsg listDecoder
         , body = jsonBody (Encode.object [])
         , timeout = Nothing
         , tracker = Nothing
