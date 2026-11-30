@@ -45,9 +45,9 @@ seriesColors =
     ]
 
 
-colorAt : Int -> String
-colorAt i =
-    seriesColors
+colorAt : List String -> Int -> String
+colorAt colors i =
+    colors
         |> List.drop i
         |> List.head
         |> Maybe.withDefault "#9e9e9e"
@@ -58,6 +58,7 @@ view :
     , xAxisLabel : Float -> String
     , tooltipLines : Maybe (Float -> Float -> List String)
     , showPoints : Bool
+    , colorOverwrite : List String
     }
     -> Model
     -> Html Msg
@@ -102,7 +103,16 @@ view config model =
                                               else
                                                 []
                                              )
-                                                ++ [ CA.color (colorAt index) ]
+                                                ++ [ CA.color
+                                                        ((if List.length config.colorOverwrite > index then
+                                                            colorAt config.colorOverwrite
+
+                                                          else
+                                                            colorAt seriesColors
+                                                         )
+                                                            index
+                                                        )
+                                                   ]
                                             )
                                             (if config.showPoints then
                                                 [ CA.circle ]

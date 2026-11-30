@@ -251,6 +251,7 @@ renderChart readings model =
                         , Round.round 1 y ++ " °C"
                         ]
             , showPoints = True
+            , colorOverwrite = []
             }
             model.chart
         )

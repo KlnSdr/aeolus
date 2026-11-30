@@ -1,6 +1,7 @@
 module Pages.YearOverview exposing (Model, Msg, init, update, view)
 
 import Array
+import Bitwise exposing (and)
 import CommonStyles exposing (buttonStyle)
 import Components.Stats exposing (readingStats)
 import Components.TemperatureProfileChart as Chart
@@ -162,7 +163,17 @@ update msg model =
             ( model, Cmd.none )
 
         LoadAllReadings ->
-            ( { model | allReadingsList = Loading, chartType = All }, Readings.all AllReadingsResponse )
+            if
+                List.all List.isEmpty
+                    [ model.movingAveragePointsYear
+                    , model.movingAveragePointsMonth
+                    , model.computedDataPoints
+                    ]
+            then
+                ( { model | allReadingsList = Loading, chartType = All }, Readings.all AllReadingsResponse )
+
+            else
+                ( { model | chartType = All }, Cmd.none )
 
         AllReadingsResponse response ->
             case response of
@@ -342,6 +353,7 @@ renderChart readings model =
                         , Round.round 1 y ++ " °C"
                         ]
             , showPoints = True
+            , colorOverwrite = []
             }
             model.chart
         )
@@ -351,10 +363,11 @@ renderChartWithoutToolTip : List Chart.Point -> List Chart.Point -> List Chart.P
 renderChartWithoutToolTip rawPoints yearAverage monthAverage =
     map ChartMsg
         (Chart.view
-            { points = [ rawPoints, yearAverage, monthAverage ]
+            { points = [ rawPoints, monthAverage, yearAverage ]
             , xAxisLabel = \x -> formatRataDieWithYear (round x)
             , tooltipLines = Nothing
             , showPoints = False
+            , colorOverwrite = [ "#9e9e9e", "#00008b", "#f47230" ]
             }
             Chart.init
         )
