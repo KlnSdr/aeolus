@@ -15,6 +15,7 @@ type Route
     | DataQuality
     | Reports
     | MonthlyValues
+    | DegreeDays
     | Export
 
 
@@ -30,6 +31,7 @@ parser =
         , Parser.map DataQuality (s "dataquality")
         , Parser.map Reports (s "reports")
         , Parser.map MonthlyValues (s "monthly-values")
+        , Parser.map DegreeDays (s "degree-days")
         , Parser.map Export (s "exports")
         , Parser.map Dashboard top
         ]
@@ -72,6 +74,9 @@ toPath route =
 
         MonthlyValues ->
             "/monthly-values"
+
+        DegreeDays ->
+            "/degree-days"
 
         Export ->
             "/exports"

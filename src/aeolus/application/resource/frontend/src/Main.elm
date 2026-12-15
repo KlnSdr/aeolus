@@ -15,6 +15,7 @@ import NavBar
 import Pages.CompareYears as CompareYears
 import Pages.Dashboard as Dashboard
 import Pages.DataQuality as DataQuality
+import Pages.DegreeDays as DegreeDays
 import Pages.Export as Export
 import Pages.Landing as Landing
 import Pages.Login as Login
@@ -40,6 +41,7 @@ type Page
     | DataQualityPage DataQuality.Model
     | ReportsPage Reports.Model
     | MonthlyValuesPage MonthlyValues.Model
+    | DegreeDaysPage DegreeDays.Model
     | ExportPage Export.Model
 
 
@@ -76,6 +78,9 @@ pageToTitlePostFix page =
         MonthlyValuesPage _ ->
             " - Monatswerte"
 
+        DegreeDaysPage _ ->
+            " - Gradtage"
+
         ExportPage _ ->
             " - Datenexport"
 
@@ -103,6 +108,7 @@ type Msg
     | DataQualityMsg DataQuality.Msg
     | ReportsMsg Reports.Msg
     | MonthlyValuesMsg MonthlyValues.Msg
+    | DegreeDaysMsg DegreeDays.Msg
     | MessagesPopupMsg (Components.Popup.Msg Msg)
     | MessageDetailPopupMsg (Components.Popup.Msg Msg)
     | OpenMessageDetail Message
@@ -199,6 +205,13 @@ changeRouteTo maybeRoute model =
                     MonthlyValues.init
             in
             ( { model | page = MonthlyValuesPage monthlyValues }, Cmd.map MonthlyValuesMsg monthlyValuesCmd )
+
+        Just Route.DegreeDays ->
+            let
+                ( degreeDays, degreeDaysCmd ) =
+                    DegreeDays.init
+            in
+            ( { model | page = DegreeDaysPage degreeDays }, Cmd.map DegreeDaysMsg degreeDaysCmd )
 
         Just Route.Export ->
             let
@@ -373,6 +386,20 @@ update msg model =
                 _ ->
                     ( model, Cmd.none )
 
+        DegreeDaysMsg subMsg ->
+            case model.page of
+                DegreeDaysPage subModel ->
+                    let
+                        ( newSubModel, subCmd ) =
+                            DegreeDays.update subMsg subModel
+                    in
+                    ( { model | page = DegreeDaysPage newSubModel, user = Users.userOf newSubModel, messages = messagesOf newSubModel }
+                    , Cmd.map DegreeDaysMsg subCmd
+                    )
+
+                _ ->
+                    ( model, Cmd.none )
+
         ExportMsg subMsg ->
             case model.page of
                 ExportPage subModel ->
@@ -451,6 +478,9 @@ updatePageMessages messages page =
         MonthlyValuesPage subModel ->
             MonthlyValuesPage { subModel | messages = Success messages }
 
+        DegreeDaysPage subModel ->
+            DegreeDaysPage { subModel | messages = Success messages }
+
         _ ->
             page
 
@@ -509,6 +539,9 @@ mainContent model =
 
         MonthlyValuesPage subModel ->
             authenticatedNavbar model ++ List.map (Html.Styled.map MonthlyValuesMsg) (MonthlyValues.view subModel)
+
+        DegreeDaysPage subModel ->
+            authenticatedNavbar model ++ List.map (Html.Styled.map DegreeDaysMsg) (DegreeDays.view subModel)
 
         ExportPage subModel ->
             authenticatedNavbar model ++ List.map (Html.Styled.map ExportMsg) (Export.view subModel)

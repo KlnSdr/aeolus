@@ -1,7 +1,6 @@
 module Pages.YearOverview exposing (Model, Msg, init, update, view)
 
 import Array
-import Bitwise exposing (and)
 import CommonStyles exposing (buttonStyle)
 import Components.Stats exposing (readingStats)
 import Components.TemperatureProfileChart as Chart

@@ -3,7 +3,7 @@
     "name": "aeolus",
     "version": "${PROJECT_VERSION}",
     "dbHost": "thot-container",
-    "devMode": false
+    "devMode": true
   },
   "dobby": {
     "staticContent": {
@@ -57,7 +57,10 @@
       "/monthly-values/index.html",
       "/reports",
       "/reports/",
-      "/reports/index.html"
+      "/reports/index.html",
+      "/degree-days",
+      "/degree-days/",
+      "/degree-days/index.html"
     ]
   }
 }

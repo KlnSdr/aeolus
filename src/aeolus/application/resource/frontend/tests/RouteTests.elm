@@ -18,6 +18,7 @@ allRoutes =
     , DataQuality
     , Reports
     , MonthlyValues
+    , DegreeDays
     ]
 
 
@@ -45,6 +46,7 @@ parsingTests =
         , test "/dataquality -> DataQuality" <| \_ -> fromUrl (urlFor "/dataquality") |> Expect.equal (Just DataQuality)
         , test "/reports -> Reports" <| \_ -> fromUrl (urlFor "/reports") |> Expect.equal (Just Reports)
         , test "/monthly-values -> MonthlyValues" <| \_ -> fromUrl (urlFor "/monthly-values") |> Expect.equal (Just MonthlyValues)
+        , test "/degree-days -> DegreeDays" <| \_ -> fromUrl (urlFor "/degree-days") |> Expect.equal (Just DegreeDays)
         , test "an unknown path parses to Nothing" <| \_ -> fromUrl (urlFor "/does-not-exist") |> Expect.equal Nothing
         ]
 

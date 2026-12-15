@@ -45,6 +45,9 @@ navBarElements =
     , { location = MonthlyValues
       , displayText = "Monatswerte"
       }
+    , { location = DegreeDays
+      , displayText = "Gradtage"
+      }
     , { location = Route.Reports
       , displayText = "Berichte"
       }
@@ -127,7 +130,7 @@ unauthNavBar =
 
 mobileBreakpoint : Float
 mobileBreakpoint =
-    960
+    1200
 
 
 mobileMediaQuery : List Style -> Style

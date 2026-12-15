@@ -105,7 +105,7 @@ update msg model =
                     update CalculateDifferences { model | year2 = ( Tuple.first model.year2, Success readings ), allReadings = Dict.insert (Tuple.first model.year2 |> Maybe.withDefault 0) readings model.allReadings }
 
                 Err _ ->
-                    update CalculateDifferences { model | year2 = ( Tuple.first model.year1, RemoteData.fromResult result ) }
+                    update CalculateDifferences { model | year2 = ( Tuple.first model.year2, RemoteData.fromResult result ) }
 
         InitialReadingResponse result ->
             case result of
