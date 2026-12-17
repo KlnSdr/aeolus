@@ -14,6 +14,7 @@ module DegreeDays exposing
     , maxMissingDays
     , monthStarts
     , seasonLabel
+    , seasonYear
     , seasons
     )
 

@@ -1,4 +1,4 @@
-module Components.DegreeDaysChart exposing (Model, Msg, comparisonColor, currentColor, init, monthlyBars, seasonBars, update, viewRunningTotals)
+module Components.DegreeDaysChart exposing (Model, Msg, averageColor, axes, barChart, comparisonColor, currentColor, init, margin, monthlyBars, otherColor, seasonBars, shortMonth, update, viewRunningTotals)
 
 {-| The charts of the degree days page. A season keeps its color in all of them.
 -}

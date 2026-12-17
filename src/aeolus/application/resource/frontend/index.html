@@ -33,6 +33,28 @@
       app.ports.openInNewTab.subscribe((url) => {
         window.open(url, "_blank").focus();
       });
+
+      app.ports.saveSetting.subscribe(({ key, value }) => {
+        try {
+          if (value === null) {
+            localStorage.removeItem(key);
+          } else {
+            localStorage.setItem(key, value);
+          }
+        } catch (e) {
+          console.warn("Could not save " + key, e);
+        }
+      });
+
+      app.ports.loadSetting.subscribe((key) => {
+        let value = null;
+        try {
+          value = localStorage.getItem(key);
+        } catch (e) {
+          console.warn("Could not load " + key, e);
+        }
+        app.ports.settingLoaded.send({ key, value });
+      });
     </script>
   </body>
 </html>

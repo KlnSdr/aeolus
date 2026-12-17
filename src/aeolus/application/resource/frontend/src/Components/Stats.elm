@@ -43,6 +43,7 @@ readingStats readings =
         , div
             [ css
                 [ property "display" "grid"
+
                 -- As many columns as fit (at most three); on narrow screens
                 -- the blocks wrap instead of running off the right edge.
                 , property "grid-template-columns" "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))"

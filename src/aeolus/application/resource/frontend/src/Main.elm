@@ -124,10 +124,20 @@ main =
         { init = init
         , update = update
         , view = view
-        , subscriptions = \_ -> Sub.none
+        , subscriptions = subscriptions
         , onUrlChange = UrlChanged
         , onUrlRequest = LinkClicked
         }
+
+
+subscriptions : Model -> Sub Msg
+subscriptions model =
+    case model.page of
+        DegreeDaysPage _ ->
+            Sub.map DegreeDaysMsg DegreeDays.subscriptions
+
+        _ ->
+            Sub.none
 
 
 init : () -> Url -> Nav.Key -> ( Model, Cmd Msg )

@@ -39,38 +39,38 @@ view points =
 chart : List Point -> Html msg
 chart points =
     fromUnstyled
-            (C.chart
-                [ CA.height 450
-                , CA.width 800
-                , CA.margin ChartContainer.chartMargin
-                , CA.padding { top = 10, bottom = 5, left = 10, right = 10 }
+        (C.chart
+            [ CA.height 450
+            , CA.width 800
+            , CA.margin ChartContainer.chartMargin
+            , CA.padding { top = 10, bottom = 5, left = 10, right = 10 }
+            ]
+            [ C.grid [ CA.color "#bbb" ]
+            , C.xAxis [ CA.pinned .min, CA.color "black" ]
+            , C.xLabels
+                [ CA.pinned .min
+                , CA.amount (List.length points)
+                , CA.format (labelAt points)
+                , CA.color "black"
                 ]
-                [ C.grid [ CA.color "#bbb" ]
-                , C.xAxis [ CA.pinned .min, CA.color "black" ]
-                , C.xLabels
-                    [ CA.pinned .min
-                    , CA.amount (List.length points)
-                    , CA.format (labelAt points)
-                    , CA.color "black"
+            , C.yAxis [ CA.color "black" ]
+            , C.yLabels [ CA.withGrid, CA.color "black" ]
+            , C.bars
+                []
+                [ C.stacked
+                    [ C.bar .operatingHoursHeating [ CA.color "#666699" ]
+                    , C.bar .operatingHoursWater [ CA.color "#668399" ]
                     ]
-                , C.yAxis [ CA.color "black" ]
-                , C.yLabels [ CA.withGrid, CA.color "black" ]
-                , C.bars
-                    []
-                    [ C.stacked
-                        [ C.bar .operatingHoursHeating [ CA.color "#666699" ]
-                        , C.bar .operatingHoursWater [ CA.color "#668399" ]
-                        ]
-                    ]
-                    points
-                , C.series .index
-                    [ C.interpolated .highTariffPower [ CA.monotone, CA.width 2, CA.color "#0000ff" ] []
-                    , C.interpolated .lowTariffPower [ CA.monotone, CA.width 2, CA.color "#00ccff" ] []
-                    , C.interpolated .householdPower [ CA.monotone, CA.width 2, CA.color "#ff6600" ] []
-                    ]
-                    points
                 ]
-            )
+                points
+            , C.series .index
+                [ C.interpolated .highTariffPower [ CA.monotone, CA.width 2, CA.color "#0000ff" ] []
+                , C.interpolated .lowTariffPower [ CA.monotone, CA.width 2, CA.color "#00ccff" ] []
+                , C.interpolated .householdPower [ CA.monotone, CA.width 2, CA.color "#ff6600" ] []
+                ]
+                points
+            ]
+        )
 
 
 legend : Html msg

@@ -2,7 +2,9 @@ module Lib.ElmChart.PieChart exposing (pie)
 
 {-| An SVG chart library.
 
+
 # Pie
+
 @docs pie
 
 -}
@@ -88,18 +90,19 @@ getArc { dataset, datum, index, total } =
         endAngle =
             startAngle + angle
     in
-        { id = index
-        , x1 = getPointX startAngle
-        , y1 = getPointY startAngle
-        , x2 = getPointX endAngle
-        , y2 = getPointY endAngle
-        , largeArcFlag =
-            if angle > half then
-                1
-            else
-                0
-        , color = datum.color
-        }
+    { id = index
+    , x1 = getPointX startAngle
+    , y1 = getPointY startAngle
+    , x2 = getPointX endAngle
+    , y2 = getPointY endAngle
+    , largeArcFlag =
+        if angle > half then
+            1
+
+        else
+            0
+    , color = datum.color
+    }
 
 
 arcToPath : ArcOutput -> String
@@ -123,36 +126,38 @@ getArcs dataset =
         total =
             getTotalOfDataset dataset
     in
-        List.indexedMap
-            (\index datum ->
-                -- An arc from a point back to itself draws nothing, so a slice
-                -- holding the whole total is drawn as a full circle instead.
-                if datum.value > 0 && datum.value >= total then
-                    Svg.circle
-                        [ Svg.Attributes.fill datum.color
-                        , Svg.Attributes.r (String.fromFloat radius)
-                        ]
-                        []
-                else
-                    let
-                        dAttribute =
-                            { dataset = dataset
-                            , datum = datum
-                            , index = index
-                            , total = total
-                            }
-                                |> getArc
-                                |> arcToPath
-                                |> Svg.Attributes.d
-                    in
-                        Svg.path [ Svg.Attributes.fill datum.color, dAttribute ] []
-            )
-            dataset
+    List.indexedMap
+        (\index datum ->
+            -- An arc from a point back to itself draws nothing, so a slice
+            -- holding the whole total is drawn as a full circle instead.
+            if datum.value > 0 && datum.value >= total then
+                Svg.circle
+                    [ Svg.Attributes.fill datum.color
+                    , Svg.Attributes.r (String.fromFloat radius)
+                    ]
+                    []
+
+            else
+                let
+                    dAttribute =
+                        { dataset = dataset
+                        , datum = datum
+                        , index = index
+                        , total = total
+                        }
+                            |> getArc
+                            |> arcToPath
+                            |> Svg.Attributes.d
+                in
+                Svg.path [ Svg.Attributes.fill datum.color, dAttribute ] []
+        )
+        dataset
 
 
 {-| Draws a pie chart of given diameter of the dataset.
 
-    Chart.pie 300 [{color = "#0ff", value = 3}, {color = "purple", value = 27}]
+    Chart.pie 300 [ { color = "#0ff", value = 3 }, { color = "purple", value = 27 } ]
+
 -}
 pie : Int -> Dataset -> Svg.Svg a
 pie diameter dataset =
@@ -160,10 +165,10 @@ pie diameter dataset =
         diameterString =
             String.fromInt diameter
     in
-        Svg.svg
-            [ Svg.Attributes.viewBox "-0.5 -0.5 1 1"
-            , Svg.Attributes.width diameterString
-            , Svg.Attributes.height diameterString
-            , Svg.Attributes.style "transform: rotate(-90deg)"
-            ]
-            (getArcs dataset)
+    Svg.svg
+        [ Svg.Attributes.viewBox "-0.5 -0.5 1 1"
+        , Svg.Attributes.width diameterString
+        , Svg.Attributes.height diameterString
+        , Svg.Attributes.style "transform: rotate(-90deg)"
+        ]
+        (getArcs dataset)

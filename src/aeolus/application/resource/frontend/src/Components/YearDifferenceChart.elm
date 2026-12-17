@@ -1,4 +1,4 @@
-module Components.YearDifferenceChart exposing (temperatureBarChart, colorFor)
+module Components.YearDifferenceChart exposing (colorFor, temperatureBarChart)
 
 import Chart as C
 import Chart.Attributes as CA
